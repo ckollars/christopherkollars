@@ -1,0 +1,13 @@
+---
+layout: base.njk
+---
+
+{% block content %}
+    <div class="page {{ page.fileSlug }}">
+      <div class="wrapper">
+        <article class="resume content flow prose" aria-label="Resume">
+          {{ content | safe }}
+        </article>
+      </div>
+    </div>
+{% endblock %}

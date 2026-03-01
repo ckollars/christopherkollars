@@ -1,0 +1,66 @@
+// Resume page component – structured sections per job
+.resume {
+  --flow-space: var(--space-m-l);
+
+  h2 {
+    font-weight: 800;
+  }
+
+  h3 {
+    --flow-space: var(--space-s-m);
+    font-size: 1.75rem;
+    font-weight: 400;
+  }
+
+  h4 {
+    font-size: 1.313rem;
+    margin-top: var(--space-m);
+    margin-bottom: var(--space-2xs);
+  }
+
+  ul {
+    margin-top: var(--space-2xs);
+    margin-bottom: var(--space-m);
+  }
+}
+
+.resume__summary {
+  margin-bottom: var(--space-xl-2xl);
+}
+
+.resume__experience {
+  margin-top: var(--space-s-m);
+
+  > .resume__job + .resume__job {
+    margin-top: var(--space-xl-2xl);
+    padding-top: var(--space-l-xl);
+    border-top: 1px solid var(--bg);
+    box-shadow: 0 1px 0 0 oklch(0% 0 0 / 0.06);
+  }
+}
+
+.resume__job {
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.resume__role {
+  margin-top: 0;
+  font-size: 1.3125rem; /* 21px */
+  font-weight: 300;
+  color: var(--text-color);
+}
+
+.resume__job h4 + p,
+.resume__job h4 + ul {
+  margin-top: var(--space-2xs);
+}
+
+.resume__job p + h4 {
+  margin-top: var(--space-m);
+}
+
+.resume__job ul li {
+  line-height: 1.6;
+}

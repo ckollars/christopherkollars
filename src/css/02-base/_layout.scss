@@ -80,19 +80,3 @@ footer {
 .content {
   padding-left: 2rem;
 }
-
-.resume {
-  h2 {
-    font-weight: 800;
-  }
-  h3 {
-    --flow-space: var(--space-s-m);
-  }
-
-  h3 + p {
-    margin-top: 0;
-    font-weight: 300;
-    font-size: rem(21px);
-    font-weight: 300;
-  }
-}

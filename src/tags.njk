@@ -9,9 +9,11 @@ eleventyComputed:
   title: Tagged “{{ tag.name }}”
 permalink: /tags/{{ tag.slug }}/
 ---
+<div class="wrapper flow prose">
 <h1>Tagged “{{ tag.name }}”</h1>
 
 {% set postslist = tag.posts %}
 {% include "postslist.njk" %}
 
 <p>See <a href="/tags/">all tags</a>.</p>
+</div>
