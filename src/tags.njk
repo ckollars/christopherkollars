@@ -1,23 +1,17 @@
 ---
 pagination:
-  data: collections
+  data: collections.uniqueTagList
   size: 1
   alias: tag
-  filter:
-    - all
-    - post
-    - posts
-    - articles
-    - tagList
   addAllPagesToCollections: true
 layout: home.njk
 eleventyComputed:
-  title: Tagged “{{ tag }}”
-permalink: /tags/{{ tag | slugify }}/
+  title: Tagged “{{ tag.name }}”
+permalink: /tags/{{ tag.slug }}/
 ---
-<h1>Tagged “{{ tag }}”</h1>
+<h1>Tagged “{{ tag.name }}”</h1>
 
-{% set postslist = collections[ tag ] %}
+{% set postslist = tag.posts %}
 {% include "postslist.njk" %}
 
 <p>See <a href="/tags/">all tags</a>.</p>

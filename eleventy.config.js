@@ -79,6 +79,39 @@ module.exports = function (eleventyConfig) {
         return (tags || []).filter((tag) => ['all', 'nav', 'post', 'posts', 'notes', 'note'].indexOf(tag) === -1)
     })
 
+    // Tag list deduplicated by slug so no two tag pages share the same permalink (e.g. "personal" vs "Personal").
+    // Returns { slug, name, posts } so the template has one page per slug with merged posts from all spellings.
+    const reservedTagSlugs = new Set(['all', 'nav', 'post', 'posts', 'article', 'articles', 'taglist', 'notes', 'note'])
+    const slugifyTag = (s) => String(s).toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '')
+    eleventyConfig.addCollection('uniqueTagList', (api) => {
+        const slugToNames = new Map()
+        for (const item of api.getAll()) {
+            for (const tag of item.data.tags || []) {
+                const slug = slugifyTag(tag)
+                if (reservedTagSlugs.has(slug)) continue
+                if (!slugToNames.has(slug)) slugToNames.set(slug, [])
+                const names = slugToNames.get(slug)
+                if (!names.includes(tag)) names.push(tag)
+            }
+        }
+        return Array.from(slugToNames.entries())
+            .map(([slug, names]) => {
+                const seen = new Set()
+                const posts = []
+                for (const name of names) {
+                    for (const entry of api.getFilteredByTag(name)) {
+                        if (!seen.has(entry.url)) {
+                            seen.add(entry.url)
+                            posts.push(entry)
+                        }
+                    }
+                }
+                posts.sort((a, b) => (b.date || 0) - (a.date || 0))
+                return { slug, name: names[0], posts }
+            })
+            .sort((a, b) => a.slug.localeCompare(b.slug))
+    })
+
     // Shortcodes
     eleventyConfig.addShortcode('year', () => `${new Date().getFullYear()}`)
 
