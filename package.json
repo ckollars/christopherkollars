@@ -2,6 +2,7 @@
 	"name": "eleventy-base-blog",
 	"version": "8.0.0",
 	"description": "A starter repository for a blog web site using the Eleventy site generator.",
+	"packageManager": "pnpm@10.27.0",
 	"scripts": {
 		"build": "npx @11ty/eleventy",
 		"start": "npx @11ty/eleventy --serve",
@@ -27,7 +28,7 @@
 	},
 	"homepage": "https://github.com/ckollars/christopherkollars#readme",
 	"devDependencies": {
-		"@11ty/eleventy": "^2.0.0",
+		"@11ty/eleventy": "^3.1.2",
 		"@11ty/eleventy-img": "^3.0.0",
 		"@11ty/eleventy-navigation": "^0.3.5",
 		"@11ty/eleventy-plugin-bundle": "^1.0.1",
@@ -36,9 +37,15 @@
 		"eslint": "^8.56.0",
 		"eslint-config-prettier": "^9.1.0",
 		"luxon": "^3.2.1",
-		"markdown-it-anchor": "^8.6.6"
+		"markdown-it-anchor": "^8.6.6",
+		"prismjs": "^1.30.0"
 	},
 	"dependencies": {
 		"@11tyrocks/eleventy-plugin-sass-lightningcss": "^1.1.0"
+	},
+	"pnpm": {
+		"onlyBuiltDependencies": [
+			"sharp"
+		]
 	}
 }

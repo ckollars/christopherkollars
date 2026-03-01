@@ -73,7 +73,7 @@ Specifically have a look at `eleventy.config.js` to see if you want to configure
 ### 3. Install dependencies
 
 ```
-npm install
+pnpm install
 ```
 
 ### 4. Edit `_data/metadata.json`
@@ -83,26 +83,26 @@ npm install
 Generate a production-ready build:
 
 ```
-npx @11ty/eleventy
+pnpm run build
 ```
 
 Or build and host locally on a local development server:
 
 ```
-npx @11ty/eleventy --serve
+pnpm start
 ```
 
 Or in [debug mode](https://www.11ty.dev/docs/debugging/) to see all the internals:
 
 ```
 # Mac OS/Linux/etc
-DEBUG=Eleventy* npx @11ty/eleventy
+pnpm run debug
 
 # Windows
-set DEBUG=Eleventy* & npx @11ty/eleventy
+set DEBUG=Eleventy* & pnpm exec @11ty/eleventy
 
 # Windows (Powershell in VS Code)
-$env:DEBUG="Eleventy*"; npx @11ty/eleventy
+$env:DEBUG="Eleventy*"; pnpm exec @11ty/eleventy
 ```
 
 ### Implementation Notes
