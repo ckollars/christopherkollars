@@ -13,7 +13,7 @@ permalink: /
   <ol class="worklog-weeks" reversed>
     {%- for week in worklog.weeks | reverse %}
     <li>
-      <span>{{ week.title }}{% if week.inProgress %} (in progress){% endif %}</span>
+      <a href="{{ week.url }}">{{ week.title }}</a>{% if week.inProgress %} (in progress){% endif %}
       <span class="worklog-weeks__count">{{ week.commits }} commits · {{ week.activeDays }} days{% if week.wins %} · {{ week.wins.wins | length }} wins{% endif %}</span>
     </li>
     {%- endfor %}

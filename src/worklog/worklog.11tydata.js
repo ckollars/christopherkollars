@@ -41,6 +41,18 @@ const readJsonDir = (dir) =>
 
 const sum = (list, key) => list.reduce((n, x) => n + x[key], 0)
 
+// The check results in one ~/.claude/evidence/<repo>/<branch> folder, as wins.mjs attached them
+const readEvidence = (dir) => {
+    if (!fs.existsSync(dir)) return null
+    const checks = readJsonDir(dir).map((e) => ({
+        kind: e.kind,
+        passed: e.passed,
+        command: e.command,
+        recordedAt: e.recordedAt,
+    }))
+    return { repo: path.basename(path.dirname(dir)), branch: path.basename(dir), checks }
+}
+
 // Totals for any run of days, and the same shape for every period
 const summarize = (days) => ({
     commits: sum(days, 'commits'),
@@ -73,6 +85,11 @@ const build = (root) => {
 
     const repos = Object.assign({}, ...dayFiles.map((d) => d.repos))
     const commitUrl = (c) => (repos[c.repo] ? `${repos[c.repo]}/-/commit/${c.hash}` : null)
+    // app#123 -> its GitLab issue, when that repo is one we know
+    const ticketUrl = (id) => {
+        const [repo, number] = String(id).split('#')
+        return repos[repo] && number ? `${repos[repo]}/-/issues/${number}` : null
+    }
 
     const commits = dayFiles.flatMap((d) =>
         d.commits.map((c) => ({ ...c, day: d.date, url: commitUrl(c), shortHash: c.hash.slice(0, 8) }))
@@ -102,25 +119,67 @@ const build = (root) => {
     const dayAt = (date) =>
         dayIndex.get(date) ?? { date, weekday: WEEKDAYS[weekdayOf(date)], label: shortDate(date), commits: 0, added: 0, deleted: 0, sessions: 0, week: weekOf(date), future: date > today }
 
+    const commitByHash = new Map(commits.map((c) => [c.hash, c]))
+
+    // A wins file's items, with their cites turned into labelled links
+    const post = (wins) => {
+        if (!wins) return null
+        const item = (x) => {
+            const sessions = x.cites.filter((c) => c.session).length
+            return {
+                title: x.title,
+                detail: x.detail,
+                category: x.category,
+                sources: [
+                    ...x.cites.filter((c) => c.ticket).map((c) => ({ label: c.ticket, url: ticketUrl(c.ticket) })),
+                    ...x.cites
+                        .filter((c) => c.commit)
+                        .map((c) => ({ label: c.commit.slice(0, 8), url: commitByHash.get(c.commit)?.url ?? null })),
+                    ...(sessions ? [{ label: sessions === 1 ? '1 session' : `${sessions} sessions`, url: null }] : []),
+                ],
+            }
+        }
+        const evidenceDirs = [...new Set([...wins.wins, ...wins.failures, ...wins.inProgress].flatMap((x) => x.evidence ?? []))]
+        return {
+            headline: wins.headline,
+            wins: wins.wins.map(item),
+            failures: wins.failures.map(item),
+            inProgress: wins.inProgress.map(item),
+            evidence: evidenceDirs.map(readEvidence).filter(Boolean),
+            generatedAt: wins.generatedAt,
+        }
+    }
+
     const weeks = []
     for (let key = weekOf(first); key <= weekOf(today); key = addDays(key, 7)) {
         const weekDays = Array.from({ length: 7 }, (_, i) => dayAt(addDays(key, i - 2)))
         const weekCommits = commits.filter((c) => c.day >= weekDays[0].date && c.day <= weekDays[6].date)
+        const tickets = groupTickets(weekCommits).map((t) => ({
+            ...t,
+            url: t.id && ticketUrl(t.id),
+            commitList: weekCommits.filter((c) => c.ticket === t.id),
+        }))
         weeks.push({
             key,
             url: `/${key}/`,
             title: `Week of ${shortDate(key)}`,
             start: weekDays[0].date,
             end: weekDays[6].date,
+            range: `${weekDays[0].weekday}, ${shortDate(weekDays[0].date)} to ${weekDays[6].weekday}, ${shortDate(weekDays[6].date)}, ${weekDays[6].date.slice(0, 4)}`,
             month: monthOf(key),
+            monthLabel: monthLabel(monthOf(key)),
             quarter: quarterOf(key),
+            quarterLabel: quarterLabel(quarterOf(key)),
             year: key.slice(0, 4),
             inProgress: weekDays[6].date >= today,
             days: weekDays,
+            busiestDay: Math.max(...weekDays.map((d) => d.commits)),
             ...summarize(weekDays),
             commitList: weekCommits,
-            tickets: groupTickets(weekCommits),
+            tickets: tickets.filter((t) => t.id),
+            untracked: tickets.find((t) => !t.id) ?? null,
             wins: winsByWeek.get(key) ?? null,
+            post: post(winsByWeek.get(key)),
         })
     }
     weeks.forEach((w, i) => {

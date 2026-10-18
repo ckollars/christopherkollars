@@ -1,0 +1,190 @@
+---
+layout: base.njk
+pagination:
+  data: worklog.weeks
+  size: 1
+  alias: week
+permalink: "/{{ week.key }}/"
+eleventyComputed:
+  title: "{{ week.title }} · Work log"
+---
+{%- macro sources(list) -%}
+  {%- if list.length %}
+  <p class="worklog-item__sources">
+    {%- for s in list %}
+    {% if s.url %}<a href="{{ s.url }}">{{ s.label | escape }}</a>{% else %}<span>{{ s.label | escape }}</span>{% endif %}
+    {%- endfor %}
+  </p>
+  {%- endif %}
+{%- endmacro -%}
+
+{%- macro items(list, kind) -%}
+  <ol class="worklog-items worklog-items--{{ kind }}" role="list">
+    {%- for x in list %}
+    <li class="worklog-item">
+      <span class="worklog-item__number" aria-hidden="true">{% if loop.index < 10 %}0{% endif %}{{ loop.index }}</span>
+      <div>
+        <strong>{{ x.title | escape }}</strong>
+        {{ x.detail | escape }}
+        <p class="worklog-item__category">{{ x.category | escape }}</p>
+        {{ sources(x.sources) }}
+      </div>
+    </li>
+    {%- endfor %}
+  </ol>
+{%- endmacro -%}
+
+<article class="worklog wrapper">
+  <div class="worklog__column flow">
+    <header class="worklog-heading">
+      <nav aria-label="Breadcrumb" class="worklog-breadcrumb">
+        <a href="/">Work log</a>
+        <span aria-hidden="true">/</span>
+        <a href="/">{{ week.quarterLabel }}</a>
+        <span aria-hidden="true">/</span>
+        <a href="/{{ week.month }}/">{{ week.monthLabel }}</a>
+      </nav>
+      <h1>{{ week.title }}</h1>
+      <p class="worklog-heading__meta">{{ week.range }}{% if week.inProgress %} · in progress{% endif %}</p>
+    </header>
+
+    {%- if week.post %}
+    <p class="worklog-lede">{{ week.post.headline | escape }}</p>
+    {%- elif week.inProgress %}
+    <p class="worklog-lede">This week is still going. The post comes on Friday afternoon.</p>
+    {%- else %}
+    <p class="worklog-lede">No post was written for this week. Its commits are below.</p>
+    {%- endif %}
+
+    <dl class="worklog-tiles">
+      <div>
+        <dt>Commits</dt>
+        <dd class="worklog-tiles__value">{{ week.commits }}</dd>
+        <dd class="worklog-tiles__note">{% if week.previous %}vs {{ week.previous.commits }} the week before{% else %}first week on record{% endif %}</dd>
+      </div>
+      <div>
+        <dt>Active days</dt>
+        <dd class="worklog-tiles__value">{{ week.activeDays }}</dd>
+        <dd class="worklog-tiles__note">of 7</dd>
+      </div>
+      <div>
+        <dt>Tickets</dt>
+        <dd class="worklog-tiles__value">{{ week.tickets.length }}</dd>
+        <dd class="worklog-tiles__note">{% if week.untracked %}plus {{ week.untracked.commits }} untracked commits{% else %}with commits{% endif %}</dd>
+      </div>
+      <div>
+        <dt>Lines changed</dt>
+        <dd class="worklog-tiles__value">+{{ week.added }}</dd>
+        <dd class="worklog-tiles__note">−{{ week.deleted }} removed, lockfiles skipped</dd>
+      </div>
+    </dl>
+
+    {%- if week.post %}
+    {%- if week.post.wins.length %}
+    <section class="flow" aria-labelledby="wins">
+      <h2 id="wins">Wins</h2>
+      {{ items(week.post.wins, "wins") }}
+    </section>
+    {%- endif %}
+    {%- if week.post.failures.length %}
+    <section class="flow" aria-labelledby="failures">
+      <h2 id="failures">Failures</h2>
+      {{ items(week.post.failures, "failures") }}
+    </section>
+    {%- endif %}
+    {%- if week.post.inProgress.length %}
+    <section class="flow" aria-labelledby="in-progress">
+      <h2 id="in-progress">Still in progress</h2>
+      {{ items(week.post.inProgress, "progress") }}
+    </section>
+    {%- endif %}
+    {%- endif %}
+
+    <section class="flow" aria-labelledby="days">
+      <h2 id="days">Day by day</h2>
+      <div class="worklog-bars" role="img" aria-label="Commits per day: {% for d in week.days %}{{ d.weekday }} {{ d.commits }}{% if not loop.last %}, {% endif %}{% endfor %}">
+        {%- for d in week.days %}
+        <div class="worklog-bars__day{% if d.future %} is-future{% endif %}" tabindex="0" title="{{ d.weekday }}, {{ d.label }}: {{ d.commits }} {{ 'commit' if d.commits == 1 else 'commits' }}">
+          <span class="worklog-bars__value">{% if d.commits %}{{ d.commits }}{% endif %}</span>
+          <span class="worklog-bars__bar" style="height: {{ (d.commits / week.busiestDay * 100) if week.busiestDay else 0 }}%"></span>
+          <span class="worklog-bars__label">{{ d.weekday | truncate(3, true, '') }}</span>
+        </div>
+        {%- endfor %}
+      </div>
+      <details class="worklog-table">
+        <summary>Show as a table</summary>
+        <table>
+          <thead><tr><th scope="col">Day</th><th scope="col">Commits</th><th scope="col">Lines added</th><th scope="col">Lines removed</th><th scope="col">Sessions</th></tr></thead>
+          <tbody>
+            {%- for d in week.days %}
+            <tr><th scope="row">{{ d.weekday }}, {{ d.label }}</th><td>{{ d.commits }}</td><td>{{ d.added }}</td><td>{{ d.deleted }}</td><td>{{ d.sessions }}</td></tr>
+            {%- endfor %}
+          </tbody>
+        </table>
+      </details>
+    </section>
+
+    {%- if week.tickets.length or week.untracked %}
+    <section class="flow" aria-labelledby="tickets">
+      <h2 id="tickets">Tickets and commits</h2>
+      {%- for t in week.tickets %}
+      <details class="worklog-ticket">
+        <summary>
+          {% if t.url %}<a href="{{ t.url }}">{{ t.id }}</a>{% else %}{{ t.id }}{% endif %}
+          <span class="worklog-ticket__count">{{ t.commits }} {{ 'commit' if t.commits == 1 else 'commits' }} · +{{ t.added }} −{{ t.deleted }}</span>
+        </summary>
+        <ul class="worklog-commits" role="list">
+          {%- for c in t.commitList %}
+          <li>
+            <span class="worklog-commits__subject">{{ c.subject | escape }}</span>
+            <span class="worklog-commits__meta">{{ c.day | replace(week.year + '-', '') }} · {% if c.url %}<a href="{{ c.url }}">{{ c.shortHash }}</a>{% else %}{{ c.shortHash }}{% endif %}{% if c.aliases.length %} · also {% for a in c.aliases %}{{ a | truncate(8, true, '') }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</span>
+          </li>
+          {%- endfor %}
+        </ul>
+      </details>
+      {%- endfor %}
+      {%- if week.untracked %}
+      <details class="worklog-ticket">
+        <summary>
+          No ticket
+          <span class="worklog-ticket__count">{{ week.untracked.commits }} {{ 'commit' if week.untracked.commits == 1 else 'commits' }} · +{{ week.untracked.added }} −{{ week.untracked.deleted }}</span>
+        </summary>
+        <ul class="worklog-commits" role="list">
+          {%- for c in week.untracked.commitList %}
+          <li>
+            <span class="worklog-commits__subject">{{ c.subject | escape }}</span>
+            <span class="worklog-commits__meta">{{ c.day | replace(week.year + '-', '') }} · {% if c.url %}<a href="{{ c.url }}">{{ c.shortHash }}</a>{% else %}{{ c.shortHash }}{% endif %}</span>
+          </li>
+          {%- endfor %}
+        </ul>
+      </details>
+      {%- endif %}
+    </section>
+    {%- endif %}
+
+    {%- if week.post and week.post.evidence.length %}
+    <section class="flow" aria-labelledby="evidence">
+      <h2 id="evidence">Checks that ran</h2>
+      <ul class="worklog-evidence" role="list">
+        {%- for e in week.post.evidence %}
+        <li>
+          <span>{{ e.branch }}</span>
+          <span class="worklog-evidence__checks">
+            {%- for c in e.checks %}
+            <span title="{{ c.command | escape }}, {{ c.recordedAt }}">{{ c.kind }} {{ 'passed' if c.passed else 'failed' }}</span>{% if not loop.last %} · {% endif %}
+            {%- endfor %}
+          </span>
+        </li>
+        {%- endfor %}
+      </ul>
+    </section>
+    {%- endif %}
+
+    <nav class="worklog-pager" aria-label="Weeks">
+      {% if week.previous %}<a href="{{ week.previous.url }}" rel="prev">← {{ week.previous.title }}</a>{% else %}<span></span>{% endif %}
+      {% if week.next %}<a href="{{ week.next.url }}" rel="next">{{ week.next.title }} →</a>{% endif %}
+    </nav>
+
+    <p class="worklog-footnote">Built from my commits and Claude Code sessions. Meetings, reviews and work outside Claude Code don't show up here.</p>
+  </div>
+</article>

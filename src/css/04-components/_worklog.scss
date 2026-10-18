@@ -2,13 +2,315 @@
 // so none of this reaches the public stylesheet.
 
 .worklog {
+  --worklog-line: #dcdcd8;
+  --worklog-tile: #fbfbfa;
+  --worklog-muted: #52514e;
+  --worklog-win: #3d6b0e;
+  --worklog-failure: #8a3324;
+  --worklog-bar: #6bb51a;
+  --worklog-empty: #e2e2de;
+
   padding-block: var(--space-s) var(--space-2xl);
 
-  &__intro {
+  &__intro,
+  &__column {
     max-width: 55rem;
+  }
+
+  &__column {
+    --flow-space: var(--space-l);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 2.25rem;
+    line-height: 1.2;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.75rem;
   }
 }
 
+.worklog-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  &__meta {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--worklog-muted);
+  }
+}
+
+.worklog-breadcrumb {
+  font-size: 0.95rem;
+  color: var(--worklog-muted);
+
+  a {
+    color: var(--worklog-muted);
+    text-decoration: none;
+  }
+
+  span {
+    padding-inline: 0.25rem;
+  }
+}
+
+.worklog-lede {
+  line-height: 1.8;
+}
+
+// Stat tiles, separated by 1px gaps in the line color
+.worklog-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1px;
+  margin: 0;
+  background: var(--worklog-line);
+  border: 1px solid var(--worklog-line);
+  border-radius: 6px;
+  overflow: hidden;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 1rem 1.25rem;
+    background: var(--worklog-tile);
+  }
+
+  dt {
+    font-size: 0.9rem;
+    color: var(--worklog-muted);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  &__value {
+    font-size: 2rem;
+    font-weight: 500;
+    line-height: 1.1;
+  }
+
+  &__note {
+    font-size: 0.85rem;
+    color: var(--worklog-muted);
+  }
+}
+
+// Numbered wins, failures and in-progress items
+.worklog-items {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.worklog-item {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: 0.25rem;
+
+  strong {
+    font-weight: 500;
+  }
+
+  &__number {
+    padding-top: 0.3rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--worklog-win);
+
+    .worklog-items--failures & {
+      color: var(--worklog-failure);
+    }
+
+    .worklog-items--progress & {
+      color: var(--worklog-muted);
+    }
+  }
+
+  &__category,
+  &__sources {
+    margin: 0;
+    padding-top: 0.25rem;
+    font-size: 0.85rem;
+    color: var(--worklog-muted);
+  }
+
+  &__sources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+    padding-top: 0;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// One column per day, Saturday to Friday, growing from a shared baseline
+.worklog-bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  height: 11.5rem;
+
+  &__day {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    justify-items: center;
+    align-items: end;
+    border-radius: 4px;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--worklog-tile);
+      outline: 1px solid var(--worklog-line);
+    }
+  }
+
+  &__value {
+    font-size: 0.8rem;
+    color: var(--worklog-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  // Bars are capped at 24px wide, rounded at the data end and square on the baseline
+  &__bar {
+    width: min(1.5rem, 70%);
+    background: var(--worklog-bar);
+    border-radius: 4px 4px 0 0;
+  }
+
+  // The labels' top border is the shared baseline
+  &__label {
+    justify-self: stretch;
+    padding-top: 0.25rem;
+    border-top: 1px solid var(--worklog-line);
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--worklog-muted);
+  }
+}
+
+.worklog-table {
+  font-size: 0.95rem;
+
+  summary {
+    cursor: pointer;
+    color: var(--worklog-muted);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th,
+  td {
+    padding: 0.35rem 1rem 0.35rem 0;
+    border-bottom: 1px solid var(--worklog-line);
+    text-align: left;
+    font-weight: 400;
+  }
+
+  td {
+    text-align: right;
+  }
+}
+
+.worklog-ticket {
+  border-bottom: 1px solid var(--worklog-line);
+
+  & + & {
+    margin-top: 0;
+  }
+
+  summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+    padding-block: 0.75rem;
+    cursor: pointer;
+  }
+
+  &__count {
+    font-size: 0.9rem;
+    color: var(--worklog-muted);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.worklog-commits {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0 0 1rem;
+  list-style: none;
+  font-size: 0.95rem;
+
+  li {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__subject {
+    overflow-wrap: anywhere;
+  }
+
+  &__meta {
+    font-size: 0.85rem;
+    color: var(--worklog-muted);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.worklog-evidence {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95rem;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--worklog-line);
+  }
+
+  &__checks {
+    color: var(--worklog-muted);
+  }
+}
+
+.worklog-pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: var(--space-m);
+  font-size: 1rem;
+}
+
+.worklog-footnote {
+  padding-top: 1rem;
+  border-top: 1px solid var(--worklog-line);
+  font-size: 0.95rem;
+  color: var(--worklog-muted);
+}
+
+// The bare index list, until the full index replaces it
 .worklog-weeks {
   list-style: none;
   margin: 0;
@@ -22,12 +324,12 @@
     align-items: baseline;
     gap: 0.25rem 1rem;
     padding-block: 0.85rem;
-    border-bottom: 1px solid #dcdcd8;
+    border-bottom: 1px solid var(--worklog-line);
   }
 
   &__count {
     font-size: 0.9rem;
     font-variant-numeric: tabular-nums;
-    color: #52514e;
+    color: var(--worklog-muted);
   }
 }
