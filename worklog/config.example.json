@@ -1,0 +1,15 @@
+{
+    "authorEmail": "you@example.com",
+    "repoRoots": ["~/path/to/work/repos"],
+    "transcriptRoot": "~/.claude/projects",
+    "claudeBin": "~/.local/bin/claude",
+    "nodeBin": "/usr/local/bin/node",
+    "models": {
+        "wins": "sonnet",
+        "basecamp": "sonnet",
+        "summary": "sonnet"
+    },
+    "lineCountIgnore": ["package-lock.json", "pnpm-lock.yaml", "yarn.lock", "*.snap", "*.map"],
+    "dataDir": "~/path/to/worklog/data",
+    "outputDir": "~/path/to/den/www/worklog"
+}
