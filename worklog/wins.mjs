@@ -5,9 +5,9 @@
  * Usage:
  *   node worklog/wins.mjs [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--force] [--dry-run]
  *
- * Defaults to this week and last week. Weeks run Saturday to Friday, so the Friday afternoon
- * run sees the whole week, and are keyed by their Sunday. A week whose input hasn't changed
- * since the last run is skipped unless --force.
+ * Defaults to this week and last week. A week is the Monday-to-Friday work week, keyed by its
+ * Monday, plus the weekend before it, so the Friday afternoon run sees all of it. A week whose
+ * input hasn't changed since the last run is skipped unless --force.
  * --dry-run prints the input for each week instead of calling Claude.
  *
  * Every win, failure and in-progress item must cite a ticket, commit or session from that
@@ -36,10 +36,11 @@ const addDays = (day, n) => {
     d.setDate(d.getDate() + n)
     return localDay(d)
 }
-// The Sunday that names the Saturday-to-Friday week a day falls in
+// The Monday that names the week a day falls in. Saturday and Sunday count toward the
+// week that follows them.
 const weekOf = (day) => {
     const weekday = new Date(`${day}T12:00:00`).getDay()
-    return addDays(day, weekday === 6 ? 1 : -weekday)
+    return addDays(day, weekday === 6 ? 2 : 1 - weekday)
 }
 
 const today = localDay(new Date())
@@ -67,7 +68,7 @@ const branchTicketNumber = (branch) => {
 const loadWeek = (week) => {
     const days = []
     for (let i = 0; i < 7; i++) {
-        const path = join(daysDir, `${addDays(week, i - 1)}.json`)
+        const path = join(daysDir, `${addDays(week, i - 2)}.json`)
         if (existsSync(path)) days.push(JSON.parse(readFileSync(path, 'utf8')))
     }
     return days
@@ -122,7 +123,7 @@ const buildInput = (week, days) => {
     })
 
     return {
-        week: { start: addDays(week, -1), end: addDays(week, 5) },
+        week: { start: addDays(week, -2), end: addDays(week, 4) },
         tickets: [...tickets.values()]
             .sort((a, b) => b.commits.length - a.commits.length || a.id.localeCompare(b.id))
             .map((t) => ({
