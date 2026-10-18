@@ -13,35 +13,27 @@
  * Every win, failure and in-progress item must cite a ticket, commit or session from that
  * week. Citations that don't match are removed, and an item left with none is dropped.
  */
-import { execFileSync } from 'child_process'
 import { createHash } from 'crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs'
 import { homedir } from 'os'
 import { join } from 'path'
 
 import { loadConfig } from './config.mjs'
+import {
+    addDays,
+    arg,
+    askClaude,
+    branchTicketNumber,
+    buildInput,
+    COMMIT_ID,
+    flag,
+    loadWeek,
+    localDay,
+    SESSION_ID,
+    weekOf,
+} from './week.mjs'
 
 const config = loadConfig()
-
-const arg = (name) => {
-    const i = process.argv.indexOf(`--${name}`)
-    return i !== -1 ? process.argv[i + 1] : undefined
-}
-const flag = (name) => process.argv.includes(`--${name}`)
-
-const localDay = (date) =>
-    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-const addDays = (day, n) => {
-    const d = new Date(`${day}T12:00:00`)
-    d.setDate(d.getDate() + n)
-    return localDay(d)
-}
-// The Monday that names the week a day falls in. Saturday and Sunday count toward the
-// week that follows them.
-const weekOf = (day) => {
-    const weekday = new Date(`${day}T12:00:00`).getDay()
-    return addDays(day, weekday === 6 ? 2 : 1 - weekday)
-}
 
 const today = localDay(new Date())
 const firstWeek = weekOf(arg('since') ?? addDays(today, -7))
@@ -53,94 +45,6 @@ const evidenceRoot = join(homedir(), '.claude', 'evidence')
 
 // Bump when the prompt or the input shape changes, so every week regenerates
 const PROMPT_VERSION = 2
-
-const COMMIT_ID = 10
-const SESSION_ID = 8
-
-// ---- Input ---------------------------------------------------------------
-
-// A branch like 123-some-feature or 123_some-feature gives ticket 123. 0000 means no ticket.
-const branchTicketNumber = (branch) => {
-    const m = branch.match(/^(\d{3,6})[-_]/)
-    return m && Number(m[1]) ? m[1] : null
-}
-
-const loadWeek = (week) => {
-    const days = []
-    for (let i = 0; i < 7; i++) {
-        const path = join(daysDir, `${addDays(week, i - 2)}.json`)
-        if (existsSync(path)) days.push(JSON.parse(readFileSync(path, 'utf8')))
-    }
-    return days
-}
-
-const buildInput = (week, days) => {
-    const commits = days.flatMap((d) => d.commits.map((c) => ({ ...c, day: d.date })))
-
-    // A session that ran past midnight has an entry on each day; join them back up
-    const sessionsById = new Map()
-    for (const d of days) {
-        for (const s of d.sessions) {
-            const prev = sessionsById.get(s.id)
-            sessionsById.set(
-                s.id,
-                prev
-                    ? {
-                          ...prev,
-                          branches: [...new Set([...prev.branches, ...s.branches])],
-                          prompts: [...prev.prompts, ...s.prompts],
-                      }
-                    : { ...s, day: d.date }
-            )
-        }
-    }
-    const sessions = [...sessionsById.values()]
-
-    // Commit tickets are the canonical ids (repo#number). A branch number maps onto the one
-    // commit ticket that week with the same number, else stands alone as #number.
-    const tickets = new Map()
-    const ticket = (id) => {
-        if (!tickets.has(id)) tickets.set(id, { id, commits: [], sessions: [] })
-        return tickets.get(id)
-    }
-    for (const c of commits) if (c.ticket) ticket(c.ticket).commits.push(c)
-    const commitTickets = [...tickets.keys()]
-    const resolveBranch = (number) => {
-        const matches = commitTickets.filter((id) => id.endsWith(`#${number}`))
-        return matches.length === 1 ? matches[0] : `#${number}`
-    }
-    for (const s of sessions) {
-        s.tickets = [...new Set(s.branches.map(branchTicketNumber).filter(Boolean).map(resolveBranch))]
-        for (const id of s.tickets) ticket(id).sessions.push(s.id)
-    }
-
-    const commitView = (c) => ({
-        id: c.hash.slice(0, COMMIT_ID),
-        day: c.day,
-        repo: c.repo,
-        subject: c.subject,
-        lines: `+${c.added} -${c.deleted}`,
-    })
-
-    return {
-        week: { start: addDays(week, -2), end: addDays(week, 4) },
-        tickets: [...tickets.values()]
-            .sort((a, b) => b.commits.length - a.commits.length || a.id.localeCompare(b.id))
-            .map((t) => ({
-                id: t.id,
-                commits: t.commits.map(commitView),
-                sessions: t.sessions.map((id) => id.slice(0, SESSION_ID)),
-            })),
-        otherCommits: commits.filter((c) => !c.ticket).map(commitView),
-        sessions: sessions.map((s) => ({
-            id: s.id.slice(0, SESSION_ID),
-            day: s.day,
-            tickets: s.tickets,
-            branches: s.branches,
-            prompts: s.prompts.map((p) => p.text),
-        })),
-    }
-}
 
 // ---- Claude --------------------------------------------------------------
 
@@ -190,36 +94,6 @@ const SCHEMA = {
     },
     required: ['headline', 'wins', 'failures', 'inProgress'],
     additionalProperties: false,
-}
-
-const askClaude = (input) => {
-    // Always the default config dir, which is the work account, even when run from a shell
-    // that points CLAUDE_CONFIG_DIR somewhere else
-    const env = { ...process.env }
-    delete env.CLAUDE_CONFIG_DIR
-    const out = execFileSync(
-        config.claudeBin,
-        [
-            '-p',
-            '--model',
-            config.models.wins,
-            '--no-session-persistence',
-            '--tools',
-            '',
-            '--system-prompt',
-            SYSTEM,
-            '--output-format',
-            'json',
-            '--json-schema',
-            JSON.stringify(SCHEMA),
-        ],
-        { input: JSON.stringify(input), cwd: config.dataDir, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
-    )
-    const result = JSON.parse(out)
-    if (result.is_error || !result.structured_output) {
-        throw new Error(`claude -p failed: ${result.subtype ?? ''} ${String(result.result ?? '').slice(0, 300)}`)
-    }
-    return { output: result.structured_output, cost: result.total_cost_usd }
 }
 
 // ---- Citations -----------------------------------------------------------
@@ -312,7 +186,7 @@ const validate = (items, { resolve, ticketsOf, reposFor }, dropped, section) =>
 mkdirSync(winsDir, { recursive: true })
 
 for (let week = firstWeek; week <= lastWeek; week = addDays(week, 7)) {
-    const days = loadWeek(week)
+    const days = loadWeek(daysDir, week)
     if (!days.some((d) => d.commits.length || d.sessions.length)) {
         console.log(`${week}  no data, skipped`)
         continue
@@ -333,7 +207,14 @@ for (let week = firstWeek; week <= lastWeek; week = addDays(week, 7)) {
         continue
     }
 
-    const { output, cost } = askClaude(input)
+    const { output, cost } = askClaude({
+        claudeBin: config.claudeBin,
+        model: config.models.wins,
+        system: SYSTEM,
+        schema: SCHEMA,
+        input,
+        cwd: config.dataDir,
+    })
     const index = citationIndex(days, input)
     const dropped = []
     const file = {
