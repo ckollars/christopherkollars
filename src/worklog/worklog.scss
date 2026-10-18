@@ -1,0 +1,6 @@
+// Entry for the private work log's stylesheet, written to /css/worklog.css in the worklog
+// build only. The public build ignores src/worklog, so it never compiles this.
+@import '../css/01-config/functions';
+@import '../css/01-config/variables';
+
+@import '../css/04-components/worklog';

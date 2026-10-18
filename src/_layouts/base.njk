@@ -19,7 +19,12 @@
   #}
 
     {#- Add to the CSS bundle #}
-    <link href="{{ '/css/style.css' | url }}" rel="stylesheet" />
+    <link href="/css/style.css" rel="stylesheet" />
+    {%- if worklogBuild %}
+    {#- The private work log only #}
+    <meta name="robots" content="noindex">
+    <link href="/css/worklog.css" rel="stylesheet" />
+    {%- endif %}
 
     {#- Render the CSS bundle #}
     {%- if eleventy.env.runMode === "serve" %}

@@ -8,7 +8,26 @@ const { EleventyHtmlBasePlugin } = require('@11ty/eleventy')
 
 const eleventySass = require('@11tyrocks/eleventy-plugin-sass-lightningcss')
 
+const fs = require('fs')
+
+// The private work log builds from this same project when WORKLOG_DATA points at its data.
+// The public build never sets it, so it never sees src/worklog.
+const worklogBuild = Boolean(process.env.WORKLOG_DATA)
+const worklogKeeps = new Set(['worklog', '_data', '_layouts', '_includes', 'css', 'fonts', 'img'])
+
 module.exports = function (eleventyConfig) {
+    if (worklogBuild) {
+        // Build only the work log, plus the layouts and shared assets it reuses
+        for (const entry of fs.readdirSync('src')) {
+            if (worklogKeeps.has(entry)) continue
+            const isDir = fs.statSync(`src/${entry}`).isDirectory()
+            eleventyConfig.ignores.add(isDir ? `src/${entry}/**` : `src/${entry}`)
+        }
+    } else {
+        eleventyConfig.ignores.add('src/worklog/**')
+    }
+    eleventyConfig.addGlobalData('worklogBuild', worklogBuild)
+
     // Copy the contents of the `public` folder to the output folder
     eleventyConfig.addPassthroughCopy({
         './src/img': '/img',
@@ -153,6 +172,6 @@ module.exports = function (eleventyConfig) {
         // When paired with the HTML <base> plugin https://www.11ty.dev/docs/plugins/html-base/
         // it will transform any absolute URLs in your HTML to include this
         // folder name and does **not** affect where things go in the output folder.
-        pathPrefix: '/',
+        pathPrefix: worklogBuild ? '/worklog/' : '/',
     }
 }

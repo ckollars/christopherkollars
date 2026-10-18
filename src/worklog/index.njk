@@ -1,0 +1,21 @@
+---
+layout: base.njk
+title: Work log
+permalink: /
+---
+{#- A bare list to check the data. The full index replaces it. #}
+<div class="worklog wrapper flow">
+  <div class="worklog__intro flow">
+    <h1>Work log</h1>
+    <p>{{ worklog.totals.commits }} commits across {{ worklog.totals.activeDays }} days, through {{ worklog.today }}.</p>
+  </div>
+
+  <ol class="worklog-weeks" reversed>
+    {%- for week in worklog.weeks | reverse %}
+    <li>
+      <span>{{ week.title }}{% if week.inProgress %} (in progress){% endif %}</span>
+      <span class="worklog-weeks__count">{{ week.commits }} commits · {{ week.activeDays }} days{% if week.wins %} · {{ week.wins.wins | length }} wins{% endif %}</span>
+    </li>
+    {%- endfor %}
+  </ol>
+</div>

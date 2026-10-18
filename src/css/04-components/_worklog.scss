@@ -1,0 +1,33 @@
+// Private work log. Compiled only into /css/worklog.css by src/worklog/worklog.scss,
+// so none of this reaches the public stylesheet.
+
+.worklog {
+  padding-block: var(--space-s) var(--space-2xl);
+
+  &__intro {
+    max-width: 55rem;
+  }
+}
+
+.worklog-weeks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 55rem;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+    padding-block: 0.85rem;
+    border-bottom: 1px solid #dcdcd8;
+  }
+
+  &__count {
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+    color: #52514e;
+  }
+}
