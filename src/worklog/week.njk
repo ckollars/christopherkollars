@@ -41,8 +41,6 @@ eleventyComputed:
         <a href="/">Work log</a>
         <span aria-hidden="true">/</span>
         <a href="/">{{ week.quarterLabel }}</a>
-        <span aria-hidden="true">/</span>
-        <a href="/{{ week.month }}/">{{ week.monthLabel }}</a>
       </nav>
       <h1>{{ week.title }}</h1>
       <p class="worklog-heading__meta">{{ week.range }}{% if week.inProgress %} · in progress{% endif %}</p>

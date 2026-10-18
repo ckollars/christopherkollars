@@ -138,7 +138,7 @@ const index = ({ today, days, weeks, quarters, years }) => {
     const monthLabels = MONTHS.map((name, m) => {
         const key = `${year}-${String(m + 1).padStart(2, '0')}`
         const column = columns.findIndex((c) => c.cells.some((cell) => cell.date === `${key}-01`))
-        return { key, name: name.slice(0, 3), column: column + 1, url: key <= monthOf(today) ? `/${key}/` : null }
+        return { key, name: name.slice(0, 3), column: column + 1 }
     })
 
     const yearWeeks = weeks.filter((w) => w.year === year && (w.commits > 0 || w.post)).reverse()
@@ -299,7 +299,7 @@ const build = (root) => {
         return list
     }
 
-    const months = periods(monthOf, monthLabel, (key) => `/${key}/`)
+    const months = periods(monthOf, monthLabel)
     const quarters = periods(quarterOf, quarterLabel)
     const years = periods((day) => day.slice(0, 4), (key) => key)
 
