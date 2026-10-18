@@ -9,6 +9,12 @@
   --worklog-failure: #8a3324;
   --worklog-bar: #6bb51a;
   --worklog-empty: #e2e2de;
+  // Heatmap ramp, one hue light to dark. Checked with the dataviz validator: the light end is
+  // 2.08:1 against the page.
+  --worklog-heat-1: #84bc3c;
+  --worklog-heat-2: #5f991d;
+  --worklog-heat-3: #437214;
+  --worklog-heat-4: #2a4d0b;
 
   padding-block: var(--space-s) var(--space-2xl);
 
@@ -68,11 +74,16 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: 1px;
-  margin: 0;
+  margin-inline: 0;
+  margin-bottom: 0;
   background: var(--worklog-line);
   border: 1px solid var(--worklog-line);
   border-radius: 6px;
   overflow: hidden;
+
+  &[hidden] {
+    display: none;
+  }
 
   > div {
     display: flex;
@@ -310,7 +321,108 @@
   color: var(--worklog-muted);
 }
 
-// The bare index list, until the full index replaces it
+// Index period buttons
+.worklog-periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  &[hidden] {
+    display: none;
+  }
+
+  button {
+    min-height: 44px;
+    padding: 0 1.1rem;
+    font: inherit;
+    font-size: 1rem;
+    color: inherit;
+    background: transparent;
+    border: 1px solid #c3c2b7;
+    border-radius: 999px;
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      font-weight: 500;
+      color: #f5f5f5;
+      background: #252525;
+      border-color: #252525;
+    }
+  }
+}
+
+// Year heatmap: one column per week, Saturday to Friday, scrolling in its box on a phone
+.worklog-heat {
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+
+  &__grid {
+    display: grid;
+    grid-template-columns: 2rem repeat(var(--columns), 12px);
+    grid-template-rows: 1.25rem repeat(7, 12px);
+    gap: 3px;
+    width: max-content;
+  }
+
+  &__month {
+    grid-row: 1;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    color: var(--worklog-muted);
+    text-decoration: none;
+  }
+
+  // Stays put while the grid scrolls on a phone
+  &__weekday {
+    position: sticky;
+    left: 0;
+    grid-column: 1;
+    background: var(--bg);
+    font-size: 0.7rem;
+    line-height: 12px;
+    color: var(--worklog-muted);
+  }
+
+  &__cell {
+    display: block;
+    width: 12px;
+    height: 12px;
+    background: var(--worklog-empty);
+    border-radius: 2px;
+    transition: opacity 0.15s;
+
+    &[data-level='1'] { background: var(--worklog-heat-1); }
+    &[data-level='2'] { background: var(--worklog-heat-2); }
+    &[data-level='3'] { background: var(--worklog-heat-3); }
+    &[data-level='4'] { background: var(--worklog-heat-4); }
+
+    @at-root a#{&}:hover {
+      outline: 2px solid var(--worklog-muted);
+      outline-offset: 1px;
+    }
+  }
+
+  &__legend {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-left: calc(2rem + 3px);
+    font-size: 0.8rem;
+    color: var(--worklog-muted);
+
+    > span:first-child { padding-right: 4px; }
+    > span:last-child { padding-left: 4px; }
+  }
+}
+
+// A quarter picked: the rest of the year stays in place, faded
+@each $quarter in Q1, Q2, Q3, Q4 {
+  .worklog[data-period='#{$quarter}'] .worklog-heat__cell[data-quarter]:not([data-quarter='#{$quarter}']) {
+    opacity: 0.25;
+  }
+}
+
+// The index's list of weekly posts
 .worklog-weeks {
   list-style: none;
   margin: 0;
@@ -325,6 +437,27 @@
     gap: 0.25rem 1rem;
     padding-block: 0.85rem;
     border-bottom: 1px solid var(--worklog-line);
+  }
+
+  li[hidden] {
+    display: none;
+  }
+
+  &__text {
+    display: flex;
+    flex: 1 1 20rem;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+
+    a {
+      font-weight: 500;
+    }
+  }
+
+  &__excerpt {
+    font-size: 0.95rem;
+    color: var(--worklog-muted);
   }
 
   &__count {

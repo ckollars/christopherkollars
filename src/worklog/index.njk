@@ -3,19 +3,123 @@ layout: base.njk
 title: Work log
 permalink: /
 ---
-{#- A bare list to check the data. The full index replaces it. #}
-<div class="worklog wrapper flow">
+{%- set ix = worklog.index %}
+<div class="worklog wrapper flow" data-worklog-index data-period="{{ ix.year }}">
   <div class="worklog__intro flow">
     <h1>Work log</h1>
-    <p>{{ worklog.totals.commits }} commits across {{ worklog.totals.activeDays }} days, through {{ worklog.today }}.</p>
+    <p class="worklog-lede">A short post every week about what I shipped. It's mostly for me, so I have a record to look back on.</p>
   </div>
 
-  <ol class="worklog-weeks" reversed>
-    {%- for week in worklog.weeks | reverse %}
-    <li>
-      <a href="{{ week.url }}">{{ week.title }}</a>{% if week.inProgress %} (in progress){% endif %}
-      <span class="worklog-weeks__count">{{ week.commits }} commits · {{ week.activeDays }} days{% if week.wins %} · {{ week.wins.wins | length }} wins{% endif %}</span>
-    </li>
+  {%- if ix %}
+  {#- The period buttons only work with the script below, so they start hidden and the year shows #}
+  <div class="worklog-periods" role="group" aria-label="Period" hidden>
+    {%- for p in ix.periods %}
+    <button type="button" data-period-button="{{ p.button }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ p.button }}</button>
     {%- endfor %}
-  </ol>
+  </div>
+
+  {%- for p in ix.periods %}
+  <dl class="worklog-tiles" data-period-tiles="{{ p.button }}"{% if not loop.first %} hidden{% endif %}>
+    <div>
+      <dt>Commits</dt>
+      <dd class="worklog-tiles__value">{{ p.commits.toLocaleString('en-US') }}</dd>
+      <dd class="worklog-tiles__note">{{ p.note }}</dd>
+    </div>
+    <div>
+      <dt>Active days</dt>
+      <dd class="worklog-tiles__value">{{ p.activeDays }}</dd>
+      <dd class="worklog-tiles__note">of {{ p.elapsed }} days</dd>
+    </div>
+    <div>
+      <dt>Busiest week</dt>
+      <dd class="worklog-tiles__value">{{ p.busiest.commits if p.busiest else 0 }}</dd>
+      <dd class="worklog-tiles__note">{% if p.busiest %}<a href="{{ p.busiest.url }}">{{ p.busiest.title }}</a>{% else %}none yet{% endif %}</dd>
+    </div>
+    <div>
+      <dt>Weekly posts</dt>
+      <dd class="worklog-tiles__value">{{ p.posts }}</dd>
+      <dd class="worklog-tiles__note">of {{ p.activeWeeks }} weeks with commits</dd>
+    </div>
+  </dl>
+  {%- endfor %}
+
+  <section class="flow" aria-labelledby="activity">
+    <h2 id="activity">Activity</h2>
+    {#- The grid repeats the weekly table below, which is the accessible version #}
+    <div class="worklog-heat" aria-hidden="true">
+      <div class="worklog-heat__grid" style="--columns: {{ ix.columns.length }}">
+        {%- for m in ix.monthLabels %}
+        {% if m.url %}<a class="worklog-heat__month" href="{{ m.url }}" tabindex="-1" style="grid-column: {{ m.column + 1 }} / span 4">{{ m.name }}</a>{% else %}<span class="worklog-heat__month" style="grid-column: {{ m.column + 1 }} / span 4">{{ m.name }}</span>{% endif %}
+        {%- endfor %}
+        {%- for day in ['Sat', '', 'Mon', '', 'Wed', '', 'Fri'] %}
+        <span class="worklog-heat__weekday" style="grid-row: {{ loop.index + 1 }}">{{ day }}</span>
+        {%- endfor %}
+        {%- for c in ix.columns %}
+        {%- set column = loop.index + 1 %}
+        {%- for cell in c.cells %}
+        {%- set place = 'grid-column: ' + column + '; grid-row: ' + (loop.index + 1) %}
+        {%- if cell.url %}
+        <a class="worklog-heat__cell" href="{{ cell.url }}" tabindex="-1" data-level="{{ cell.level }}" data-quarter="{{ cell.quarter }}" style="{{ place }}" title="{{ cell.label }}: {{ cell.commits }} {{ 'commit' if cell.commits == 1 else 'commits' }}. Open the week."></a>
+        {%- elif cell.inYear %}
+        <span class="worklog-heat__cell" data-level="0" data-quarter="{{ cell.quarter }}" style="{{ place }}" title="{{ cell.label }}: no commits"></span>
+        {%- endif %}
+        {%- endfor %}
+        {%- endfor %}
+      </div>
+    </div>
+    <div class="worklog-heat__legend" aria-hidden="true">
+      <span>Less</span>
+      {%- for level in [0, 1, 2, 3, 4] %}
+      <span class="worklog-heat__cell" data-level="{{ level }}"></span>
+      {%- endfor %}
+      <span>More</span>
+    </div>
+    <details class="worklog-table">
+      <summary>Show as a table</summary>
+      <table>
+        <thead><tr><th scope="col">Week</th><th scope="col">Commits</th><th scope="col">Active days</th></tr></thead>
+        <tbody>
+          {%- for w in ix.weeks %}
+          <tr data-quarter="{{ w.quarter }}"><th scope="row"><a href="{{ w.url }}">{{ w.title }}</a></th><td>{{ w.commits }}</td><td>{{ w.activeDays }}</td></tr>
+          {%- endfor %}
+        </tbody>
+      </table>
+    </details>
+  </section>
+
+  <section class="flow" aria-labelledby="posts">
+    <h2 id="posts">Posts</h2>
+    <ol class="worklog-weeks" role="list">
+      {%- for w in ix.weeks %}
+      <li data-quarter="{{ w.quarter }}">
+        <div class="worklog-weeks__text">
+          <a href="{{ w.url }}">{{ w.title }}</a>
+          <span class="worklog-weeks__excerpt">{% if w.headline %}{{ w.headline | escape }}{% elif w.inProgress %}In progress. The post comes on Friday.{% else %}No post yet.{% endif %}</span>
+        </div>
+        <span class="worklog-weeks__count">{{ w.commits }} {{ 'commit' if w.commits == 1 else 'commits' }}{% if w.wins !== null %} · {{ w.wins }} {{ 'win' if w.wins == 1 else 'wins' }}{% endif %}</span>
+      </li>
+      {%- endfor %}
+    </ol>
+  </section>
+
+  <script>
+    // Period buttons: show that period's tiles, dim the rest of the heatmap, filter the lists
+    {
+      const root = document.querySelector('[data-worklog-index]')
+      const group = root.querySelector('.worklog-periods')
+      const buttons = [...group.querySelectorAll('button')]
+      const pick = (period) => {
+        root.dataset.period = period
+        for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.periodButton === period))
+        for (const t of root.querySelectorAll('[data-period-tiles]')) t.hidden = t.dataset.periodTiles !== period
+        const isYear = !period.startsWith('Q')
+        for (const row of root.querySelectorAll('tr[data-quarter], li[data-quarter]')) row.hidden = !isYear && row.dataset.quarter !== period
+      }
+      for (const b of buttons) b.addEventListener('click', () => pick(b.dataset.periodButton))
+      group.hidden = false
+    }
+  </script>
+  {%- else %}
+  <p>No commits collected for this year yet.</p>
+  {%- endif %}
 </div>

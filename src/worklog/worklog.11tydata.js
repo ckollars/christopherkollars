@@ -77,6 +77,90 @@ const groupTickets = (commits) => {
     return [...byId.values()].sort((a, b) => b.commits - a.commits || String(a.id).localeCompare(String(b.id)))
 }
 
+// Heatmap shades: none, 1–2, 3–5, 6–10, more
+const heatLevel = (n) => (n === 0 ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : n <= 10 ? 3 : 4)
+
+// The index shows the current year. Its periods are the year and each quarter so far, and each
+// one counts the weeks whose Monday falls in it, the same as a week's month and quarter.
+const index = ({ today, days, weeks, quarters, years }) => {
+    const year = today.slice(0, 4)
+    const yearPeriod = years.find((y) => y.key === year)
+    if (!yearPeriod) return null
+    const dayIndex = new Map(days.map((d) => [d.date, d]))
+
+    const describe = (p, kind) => {
+        const periodWeeks = weeks.filter((w) => (kind === 'year' ? w.year : w.quarter) === p.key)
+        const busiest = periodWeeks.reduce((a, w) => (w.commits > (a?.commits ?? 0) ? w : a), null)
+        const active = periodWeeks.filter((w) => w.commits > 0)
+        const soFar = p.end >= today
+        let note
+        if (p.previous) note = `vs ${p.previous.commits.toLocaleString('en-US')} in ${p.previous.label}${soFar ? ', so far' : ''}`
+        else if (soFar) note = `all of ${p.label} so far`
+        else note = kind === 'year' ? 'first year on record' : 'first quarter on record'
+        return {
+            key: p.key,
+            button: kind === 'year' ? p.key : p.key.slice(5),
+            label: p.label,
+            commits: p.commits,
+            note,
+            activeDays: p.activeDays,
+            elapsed: days.filter((d) => d.date >= p.start && d.date <= p.end).length,
+            busiest: busiest && { commits: busiest.commits, title: busiest.title, url: busiest.url },
+            posts: periodWeeks.filter((w) => w.post).length,
+            activeWeeks: active.length,
+        }
+    }
+
+    // One column per week, Saturday to Friday, from the week holding Jan 1 to the one holding Dec 31
+    const columns = []
+    for (let key = weekOf(`${year}-01-01`); key <= weekOf(`${year}-12-31`); key = addDays(key, 7)) {
+        const week = weeks.find((w) => w.key === key)
+        columns.push({
+            key,
+            cells: Array.from({ length: 7 }, (_, i) => {
+                const date = addDays(key, i - 2)
+                const day = dayIndex.get(date)
+                const inYear = date.startsWith(year) && date <= today
+                const commits = day?.commits ?? 0
+                return {
+                    date,
+                    label: `${WEEKDAYS[weekdayOf(date)]}, ${shortDate(date)}`,
+                    commits,
+                    level: heatLevel(commits),
+                    quarter: quarterOf(date).slice(5),
+                    inYear,
+                    url: inYear && commits && week ? week.url : null,
+                }
+            }),
+        })
+    }
+    // A month's label sits over the column holding its 1st
+    const monthLabels = MONTHS.map((name, m) => {
+        const key = `${year}-${String(m + 1).padStart(2, '0')}`
+        const column = columns.findIndex((c) => c.cells.some((cell) => cell.date === `${key}-01`))
+        return { key, name: name.slice(0, 3), column: column + 1, url: key <= monthOf(today) ? `/${key}/` : null }
+    })
+
+    const yearWeeks = weeks.filter((w) => w.year === year && (w.commits > 0 || w.post)).reverse()
+    return {
+        year,
+        periods: [describe(yearPeriod, 'year'), ...quarters.filter((q) => q.key.startsWith(year)).map((q) => describe(q, 'quarter'))],
+        columns,
+        monthLabels,
+        weeks: yearWeeks.map((w) => ({
+            key: w.key,
+            url: w.url,
+            title: w.title,
+            quarter: w.quarter.slice(5),
+            commits: w.commits,
+            activeDays: w.activeDays,
+            inProgress: w.inProgress,
+            headline: w.post?.headline ?? null,
+            wins: w.post ? w.post.wins.length : null,
+        })),
+    }
+}
+
 const build = (root) => {
     const today = localToday()
     const dayFiles = readJsonDir(path.join(root, 'days'))
@@ -98,10 +182,12 @@ const build = (root) => {
     for (const c of commits) commitsByDay.set(c.day, [...(commitsByDay.get(c.day) ?? []), c])
     const sessionsByDay = new Map(dayFiles.map((d) => [d.date, d.sessions.length]))
 
-    // Every calendar day from the first data day through today, empty days included
+    // Every calendar day from the first data day's week (or Jan 1, if that is earlier) through
+    // today, empty days included
     const first = dayFiles.length ? dayFiles[0].date : today
+    const yearStart = `${first.slice(0, 4)}-01-01`
     const days = []
-    for (let day = addDays(weekOf(first), -2); day <= today; day = addDays(day, 1)) {
+    for (let day = [addDays(weekOf(first), -2), yearStart].sort()[0]; day <= today; day = addDays(day, 1)) {
         const list = commitsByDay.get(day) ?? []
         days.push({
             date: day,
@@ -192,9 +278,10 @@ const build = (root) => {
         w.next = w.next && { key: w.next.key, url: w.next.url, title: w.next.title, commits: w.next.commits }
     }
 
-    // Months, quarters and years: totals so far, the period before, and the weeks touching them
+    // Months, quarters and years: totals so far, the period before, and the weeks touching them.
+    // Periods start at the first one with data, so the padding days before it don't make one.
     const periods = (keyOf, label, url) => {
-        const keys = [...new Set(days.map((d) => keyOf(d.date)))]
+        const keys = [...new Set(days.map((d) => keyOf(d.date)))].filter((key) => key >= keyOf(first))
         const list = keys.map((key) => {
             const periodDays = days.filter((d) => keyOf(d.date) === key)
             return {
@@ -212,14 +299,19 @@ const build = (root) => {
         return list
     }
 
+    const months = periods(monthOf, monthLabel, (key) => `/${key}/`)
+    const quarters = periods(quarterOf, quarterLabel)
+    const years = periods((day) => day.slice(0, 4), (key) => key)
+
     return {
         today,
         repos,
         days,
         weeks,
-        months: periods(monthOf, monthLabel, (key) => `/${key}/`),
-        quarters: periods(quarterOf, quarterLabel),
-        years: periods((day) => day.slice(0, 4), (key) => key),
+        months,
+        quarters,
+        years,
+        index: index({ today, days, weeks, quarters, years }),
         tickets: groupTickets(commits),
         reviews,
         totals: summarize(days),
