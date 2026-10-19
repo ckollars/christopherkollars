@@ -11,5 +11,6 @@
     },
     "lineCountIgnore": ["package-lock.json", "pnpm-lock.yaml", "yarn.lock", "*.snap", "*.map"],
     "dataDir": "~/path/to/worklog/data",
-    "outputDir": "~/path/to/den/www/worklog"
+    "outputDir": "~/path/to/den/www/worklog",
+    "buildDir": "~/path/to/a/worktree/of/this/repo"
 }

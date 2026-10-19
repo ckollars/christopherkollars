@@ -45,6 +45,12 @@ const SCHEMA = {
     additionalProperties: false,
 }
 
+// A week off has nothing to draft, and isn't a failure
+const days = loadWeek(join(config.dataDir, 'days'), week)
+if (!days.some((d) => d.commits.length || d.sessions.length)) {
+    console.log(`${week}  no commits or sessions, nothing to draft`)
+    process.exit(0)
+}
 if (!existsSync(winsPath)) {
     console.error(`No wins file for the week of ${week}. Run: node worklog/wins.mjs --since ${week} --until ${week}`)
     process.exit(1)
@@ -56,7 +62,7 @@ if (existsSync(draftPath) && !flag('force') && !flag('dry-run')) {
 
 const wins = JSON.parse(readFileSync(winsPath, 'utf8'))
 const item = ({ title, detail, category }) => ({ title, detail, category })
-const { tickets, otherCommits, sessions } = buildInput(week, loadWeek(join(config.dataDir, 'days'), week))
+const { tickets, otherCommits, sessions } = buildInput(week, days)
 const input = {
     week: wins.week,
     headline: wins.headline,
