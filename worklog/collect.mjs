@@ -89,11 +89,11 @@ const globToRegex = (glob) => new RegExp(`^${glob.replace(/[.+^${}()|[\]\\]/g, '
 const ignored = config.lineCountIgnore.map(globToRegex)
 const countsLines = (file) => !ignored.some((re) => re.test(basename(file)))
 
-// type(repo#ticket): subject, with the repo part optional
+// type(repo#ticket): subject, with the repo part optional. #0000 means no ticket.
 const parseSubject = (subject) => {
     const m = subject.match(/^(\w+)(?:\(([^)#]*)#(\d+)\))?!?:/)
     if (!m) return { type: null, ticket: null }
-    return { type: m[1], ticket: m[3] ? `${m[2] || ''}#${m[3]}` : null }
+    return { type: m[1], ticket: Number(m[3]) ? `${m[2] || ''}#${m[3]}` : null }
 }
 
 const defaultBranch = (path) => {
@@ -171,7 +171,8 @@ const mergeCommit = (existing, incoming) => {
     const keep = better(existing, incoming)
     const hashes = new Set([existing.hash, ...existing.aliases, incoming.hash, ...incoming.aliases])
     hashes.delete(keep.hash)
-    return { ...keep, aliases: [...hashes].sort() }
+    // Fields read from the subject are re-read, so a parsing fix reaches commits already stored
+    return { ...keep, ...parseSubject(keep.subject), aliases: [...hashes].sort() }
 }
 
 // ---- Sessions ------------------------------------------------------------
