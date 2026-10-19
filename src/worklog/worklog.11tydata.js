@@ -7,7 +7,20 @@
 const fs = require('fs')
 const path = require('path')
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const MONTHS = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+]
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 // Days are YYYY-MM-DD strings. Doing the arithmetic in UTC keeps DST out of it.
@@ -66,7 +79,14 @@ const summarize = (days) => ({
 const groupTickets = (commits) => {
     const byId = new Map()
     for (const c of commits) {
-        const t = byId.get(c.ticket) ?? { id: c.ticket, commits: 0, added: 0, deleted: 0, firstDay: c.day, lastDay: c.day }
+        const t = byId.get(c.ticket) ?? {
+            id: c.ticket,
+            commits: 0,
+            added: 0,
+            deleted: 0,
+            firstDay: c.day,
+            lastDay: c.day,
+        }
         t.commits++
         t.added += c.added
         t.deleted += c.deleted
@@ -82,7 +102,7 @@ const heatLevel = (n) => (n === 0 ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : n <= 10 ? 3 : 
 
 // The index shows the current year. Its periods are the year and each quarter so far, and each
 // one counts the weeks whose Monday falls in it, the same as a week's month and quarter.
-const index = ({ today, days, weeks, quarters, years }) => {
+const index = ({ today, days, weeks, quarters, years, reviewKeys }) => {
     const year = today.slice(0, 4)
     const yearPeriod = years.find((y) => y.key === year)
     if (!yearPeriod) return null
@@ -94,7 +114,8 @@ const index = ({ today, days, weeks, quarters, years }) => {
         const active = periodWeeks.filter((w) => w.commits > 0)
         const soFar = p.end >= today
         let note
-        if (p.previous) note = `vs ${p.previous.commits.toLocaleString('en-US')} in ${p.previous.label}${soFar ? ', so far' : ''}`
+        if (p.previous)
+            note = `vs ${p.previous.commits.toLocaleString('en-US')} in ${p.previous.label}${soFar ? ', so far' : ''}`
         else if (soFar) note = `all of ${p.label} so far`
         else note = kind === 'year' ? 'first year on record' : 'first quarter on record'
         return {
@@ -108,6 +129,7 @@ const index = ({ today, days, weeks, quarters, years }) => {
             busiest: busiest && { commits: busiest.commits, title: busiest.title, url: busiest.url },
             posts: periodWeeks.filter((w) => w.post).length,
             activeWeeks: active.length,
+            hasReview: reviewKeys.has(p.key),
         }
     }
 
@@ -144,7 +166,10 @@ const index = ({ today, days, weeks, quarters, years }) => {
     const yearWeeks = weeks.filter((w) => w.year === year && (w.commits > 0 || w.post)).reverse()
     return {
         year,
-        periods: [describe(yearPeriod, 'year'), ...quarters.filter((q) => q.key.startsWith(year)).map((q) => describe(q, 'quarter'))],
+        periods: [
+            describe(yearPeriod, 'year'),
+            ...quarters.filter((q) => q.key.startsWith(year)).map((q) => describe(q, 'quarter')),
+        ],
         columns,
         monthLabels,
         weeks: yearWeeks.map((w) => ({
@@ -203,7 +228,17 @@ const build = (root) => {
     }
     const dayIndex = new Map(days.map((d) => [d.date, d]))
     const dayAt = (date) =>
-        dayIndex.get(date) ?? { date, weekday: WEEKDAYS[weekdayOf(date)], label: shortDate(date), commits: 0, added: 0, deleted: 0, sessions: 0, week: weekOf(date), future: date > today }
+        dayIndex.get(date) ?? {
+            date,
+            weekday: WEEKDAYS[weekdayOf(date)],
+            label: shortDate(date),
+            commits: 0,
+            added: 0,
+            deleted: 0,
+            sessions: 0,
+            week: weekOf(date),
+            future: date > today,
+        }
 
     const commitByHash = new Map(commits.map((c) => [c.hash, c]))
 
@@ -225,7 +260,9 @@ const build = (root) => {
                 ],
             }
         }
-        const evidenceDirs = [...new Set([...wins.wins, ...wins.failures, ...wins.inProgress].flatMap((x) => x.evidence ?? []))]
+        const evidenceDirs = [
+            ...new Set([...wins.wins, ...wins.failures, ...wins.inProgress].flatMap((x) => x.evidence ?? [])),
+        ]
         return {
             headline: wins.headline,
             wins: wins.wins.map(item),
@@ -235,6 +272,22 @@ const build = (root) => {
             generatedAt: wins.generatedAt,
         }
     }
+
+    // A review packet from summary.mjs, with its ticket ids turned into links
+    const review = (r) =>
+        r && {
+            headline: r.headline,
+            accomplishments: r.accomplishments.map((a) => ({
+                ...a,
+                tickets: a.tickets.map((id) => ({ label: id, url: ticketUrl(id) })),
+            })),
+            themes: r.themes,
+            failures: r.failures,
+            talkingPoints: r.talkingPoints,
+            resumeBullets: r.resumeBullets,
+            model: r.model,
+            generatedAt: r.generatedAt.slice(0, 10),
+        }
 
     const weeks = []
     for (let key = weekOf(first); key <= weekOf(today); key = addDays(key, 7)) {
@@ -274,34 +327,113 @@ const build = (root) => {
     })
     // previous/next point at each other, so give templates a flat copy of the neighbours
     for (const w of weeks) {
-        w.previous = w.previous && { key: w.previous.key, url: w.previous.url, title: w.previous.title, commits: w.previous.commits }
+        w.previous = w.previous && {
+            key: w.previous.key,
+            url: w.previous.url,
+            title: w.previous.title,
+            commits: w.previous.commits,
+        }
         w.next = w.next && { key: w.next.key, url: w.next.url, title: w.next.title, commits: w.next.commits }
     }
 
-    // Months, quarters and years: totals so far, the period before, and the weeks touching them.
-    // Periods start at the first one with data, so the padding days before it don't make one.
-    const periods = (keyOf, label, url) => {
+    // Months, quarters and years: totals so far, the period before, the weeks whose Monday falls
+    // in them (as on the index), and their tickets. Periods start at the first one with data, so
+    // the padding days before it don't make one.
+    const periods = (keyOf, label) => {
         const keys = [...new Set(days.map((d) => keyOf(d.date)))].filter((key) => key >= keyOf(first))
         const list = keys.map((key) => {
             const periodDays = days.filter((d) => keyOf(d.date) === key)
+            const tickets = groupTickets(commits.filter((c) => keyOf(c.day) === key))
             return {
                 key,
                 label: label(key),
-                url: url && url(key),
+                url: `/${key}/`,
                 start: periodDays[0].date,
                 end: periodDays[periodDays.length - 1].date,
+                elapsed: periodDays.length,
                 ...summarize(periodDays),
-                weeks: weeks.filter((w) => w.days.some((d) => keyOf(d.date) === key)).map((w) => w.key),
-                tickets: groupTickets(commits.filter((c) => keyOf(c.day) === key)),
+                weeks: weeks
+                    .filter((w) => keyOf(w.key) === key)
+                    .map((w) => ({
+                        key: w.key,
+                        url: w.url,
+                        title: w.title,
+                        commits: w.commits,
+                        activeDays: w.activeDays,
+                        inProgress: w.inProgress,
+                        headline: w.post?.headline ?? null,
+                    })),
+                tickets: tickets.filter((t) => t.id).map((t) => ({ ...t, url: ticketUrl(t.id) })),
+                untracked: tickets.find((t) => !t.id) ?? null,
             }
         })
-        list.forEach((p, i) => (p.previous = list[i - 1] ? { key: list[i - 1].key, label: list[i - 1].label, commits: list[i - 1].commits } : null))
+        list.forEach((p, i) => {
+            const before = list[i - 1]
+            p.previous = before
+                ? {
+                      key: before.key,
+                      label: before.label,
+                      url: before.url,
+                      commits: before.commits,
+                      activeDays: before.activeDays,
+                      tickets: before.tickets.length,
+                  }
+                : null
+        })
         return list
     }
 
     const months = periods(monthOf, monthLabel)
     const quarters = periods(quarterOf, quarterLabel)
-    const years = periods((day) => day.slice(0, 4), (key) => key)
+    const years = periods(
+        (day) => day.slice(0, 4),
+        (key) => key
+    )
+
+    // A page per year and quarter, and per month that has a review packet. Each shows its months
+    // side by side and its packet, when there is one.
+    const reviewByKey = new Map(reviews.map((r) => [r.period.key, r]))
+    const page = (kind) => (p) => ({
+        ...p,
+        kind,
+        year: p.key.slice(0, 4),
+        quarter: kind === 'year' ? null : quarterOf(p.start),
+        quarterLabel: kind === 'year' ? null : quarterLabel(quarterOf(p.start)),
+        months:
+            kind === 'month'
+                ? []
+                : months
+                      .filter((m) => m.start >= p.start && m.end <= p.end)
+                      .map((m) => ({
+                          key: m.key,
+                          name: MONTHS[Number(m.key.slice(5)) - 1],
+                          commits: m.commits,
+                          activeDays: m.activeDays,
+                          added: m.added,
+                          deleted: m.deleted,
+                          tickets: m.tickets.length,
+                      })),
+        quarters:
+            kind === 'year'
+                ? quarters
+                      .filter((q) => q.key.startsWith(p.key))
+                      .map((q) => ({
+                          key: q.key,
+                          label: q.label,
+                          url: q.url,
+                          commits: q.commits,
+                          activeDays: q.activeDays,
+                          hasReview: reviewByKey.has(q.key),
+                      }))
+                : [],
+        review: review(reviewByKey.get(p.key)),
+    })
+    const periodPages = [
+        ...years.map(page('year')),
+        ...quarters.map(page('quarter')),
+        ...months.filter((m) => reviewByKey.has(m.key)).map(page('month')),
+    ]
+    for (const p of periodPages) p.busiestMonth = Math.max(0, ...p.months.map((m) => m.commits))
 
     return {
         today,
@@ -311,7 +443,8 @@ const build = (root) => {
         months,
         quarters,
         years,
-        index: index({ today, days, weeks, quarters, years }),
+        periodPages,
+        index: index({ today, days, weeks, quarters, years, reviewKeys: new Set(reviewByKey.keys()) }),
         tickets: groupTickets(commits),
         reviews,
         totals: summarize(days),

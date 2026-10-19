@@ -19,7 +19,8 @@ permalink: /
   </div>
 
   {%- for p in ix.periods %}
-  <dl class="worklog-tiles" data-period-tiles="{{ p.button }}"{% if not loop.first %} hidden{% endif %}>
+  <div class="worklog-period flow" data-period-tiles="{{ p.button }}"{% if not loop.first %} hidden{% endif %}>
+  <dl class="worklog-tiles">
     <div>
       <dt>Commits</dt>
       <dd class="worklog-tiles__value">{{ p.commits.toLocaleString('en-US') }}</dd>
@@ -41,6 +42,8 @@ permalink: /
       <dd class="worklog-tiles__note">of {{ p.activeWeeks }} weeks with commits</dd>
     </div>
   </dl>
+  <p class="worklog-period__more"><a href="/{{ p.key }}/">{{ p.label }}{% if p.hasReview %}, with its review{% endif %} →</a></p>
+  </div>
   {%- endfor %}
 
   <section class="flow" aria-labelledby="activity">

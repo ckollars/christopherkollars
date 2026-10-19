@@ -165,10 +165,11 @@
   }
 }
 
-// One column per day, Saturday to Friday, growing from a shared baseline
+// One column per day, Saturday to Friday, or per month on a period page, growing from a
+// shared baseline
 .worklog-bars {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--bars, 7), minmax(0, 1fr));
   height: 11.5rem;
 
   &__day {
@@ -321,6 +322,15 @@
   color: var(--worklog-muted);
 }
 
+// Plain bulleted lists in a review packet
+.worklog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
 // Index period buttons
 .worklog-periods {
   display: flex;
@@ -463,5 +473,14 @@
     font-size: 0.9rem;
     font-variant-numeric: tabular-nums;
     color: var(--worklog-muted);
+  }
+}
+
+// The link under each period's tiles on the index
+.worklog-period {
+  --flow-space: 0.75rem;
+
+  &__more {
+    font-size: 1rem;
   }
 }
