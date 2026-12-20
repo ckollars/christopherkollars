@@ -1,5 +1,5 @@
 const path = require("path");
-const eleventyImage = require("@11ty/eleventy-img");
+const { default: eleventyImage, generateHTML } = require("@11ty/eleventy-img");
 
 module.exports = eleventyConfig => {
 	function relativeToInputPath(inputPath, relativeFilePath) {
@@ -19,7 +19,7 @@ module.exports = eleventyConfig => {
 		let metadata = await eleventyImage(file, {
 			widths: widths || ["auto"],
 			formats,
-			outputDir: path.join(eleventyConfig.dir.output, "img"), // Advanced usage note: `eleventyConfig.dir` works here because we’re using addPlugin.
+			outputDir: path.join(eleventyConfig.directories.output, "img"),
 		});
 
 		// TODO loading=eager and fetchpriority=high
@@ -29,6 +29,6 @@ module.exports = eleventyConfig => {
 			loading: "lazy",
 			decoding: "async",
 		};
-		return eleventyImage.generateHTML(metadata, imageAttributes);
+		return generateHTML(metadata, imageAttributes);
 	});
 };
