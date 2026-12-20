@@ -1,16 +1,15 @@
-@import '01-config/functions';
-@import '01-config/variables';
+@use '01-config/variables';
 
-@import '02-base/reset';
-@import '02-base/typography';
-@import '02-base/layout';
+@use '02-base/reset';
+@use '02-base/typography';
+@use '02-base/layout';
 
-@import '03-objects/prism.diff';
+@use '03-objects/prism.diff';
 
-@import '04-components/site-header';
-@import '04-components/resume';
+@use '04-components/site-header';
+@use '04-components/resume';
 
-@import '05-utils/utils';
+@use '05-utils/utils';
 
 
 .links-nextprev {
