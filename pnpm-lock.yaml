@@ -21,9 +21,6 @@ importers:
       '@11ty/eleventy-navigation':
         specifier: ^1.0.5
         version: 1.0.5
-      '@11ty/eleventy-plugin-bundle':
-        specifier: ^1.0.1
-        version: 1.0.5
       '@11ty/eleventy-plugin-rss':
         specifier: ^3.1.0
         version: 3.1.0
@@ -73,10 +70,6 @@ packages:
 
   '@11ty/eleventy-navigation@1.0.5':
     resolution: {integrity: sha512-zb6xe29cM9viSdYtZywKIkJw2HIROyBINdBcFWC9uD0c/jYOTAex5nwy3HNEuh5t6/Ld/S9V4gEizfmeYuYpCQ==}
-
-  '@11ty/eleventy-plugin-bundle@1.0.5':
-    resolution: {integrity: sha512-Esv97j+mOo/yfxjaWl4j8CyszOBsRjU/DOUWOBqVnnDLM8VDXeus2LTJUxF70nAU0g+z+b6fRn8fKnm6b2a/UQ==}
-    engines: {node: '>=14'}
 
   '@11ty/eleventy-plugin-bundle@3.0.7':
     resolution: {integrity: sha512-QK1tRFBhQdZASnYU8GMzpTdsMMFLVAkuU0gVVILqNyp09xJJZb81kAS3AFrNrwBCsgLxTdWHJ8N64+OTTsoKkA==}
@@ -1410,12 +1403,6 @@ snapshots:
   '@11ty/eleventy-navigation@1.0.5':
     dependencies:
       dependency-graph: 1.0.0
-
-  '@11ty/eleventy-plugin-bundle@1.0.5':
-    dependencies:
-      debug: 4.4.3
-    transitivePeerDependencies:
-      - supports-color
 
   '@11ty/eleventy-plugin-bundle@3.0.7(posthtml@0.16.7)':
     dependencies:

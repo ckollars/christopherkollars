@@ -2,7 +2,6 @@ const { DateTime } = require('luxon')
 
 const { default: pluginRss } = require('@11ty/eleventy-plugin-rss')
 const pluginSyntaxHighlight = require('@11ty/eleventy-plugin-syntaxhighlight')
-const pluginBundle = require('@11ty/eleventy-plugin-bundle')
 const pluginNavigation = require('@11ty/eleventy-navigation')
 const { EleventyHtmlBasePlugin } = require('@11ty/eleventy')
 
@@ -53,7 +52,9 @@ module.exports = function (eleventyConfig) {
     })
     eleventyConfig.addPlugin(pluginNavigation)
     eleventyConfig.addPlugin(EleventyHtmlBasePlugin)
-    eleventyConfig.addPlugin(pluginBundle)
+    eleventyConfig.addBundle('css')
+    eleventyConfig.addBundle('js')
+    eleventyConfig.addBundle('html')
 
     eleventyConfig.addPlugin(eleventySass)
 
